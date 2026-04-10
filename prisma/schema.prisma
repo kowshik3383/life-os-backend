@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String               @id @default(uuid())
+  email               String               @unique
+  password            String
+  firstName           String?
+  lastName            String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  dailyLogs           DailyLog[]
+  createdExercises    Exercise[]           @relation("CreatedExercises")
+  habits              Habit[]
+  passwordResetTokens PasswordResetToken[]
+  tasks               Task[]
+
+  @@index([email])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+}
+
+model Task {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  priority    Priority  @default(MEDIUM)
+  isRecurring Boolean   @default(false)
+  dueDate     DateTime?
+  completed   Boolean   @default(false)
+  userId      String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskLogs    TaskLog[]
+
+  @@index([userId])
+  @@index([dueDate])
+  @@index([completed])
+}
+
+model TaskLog {
+  id          String    @id @default(uuid())
+  taskId      String
+  completedAt DateTime  @default(now())
+  notes       String?
+  dailyLogId  String?
+  dailyLog    DailyLog? @relation(fields: [dailyLogId], references: [id])
+  task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@index([dailyLogId])
+}
+
+model Habit {
+  id          String     @id @default(uuid())
+  name        String
+  description String?
+  frequency   Int
+  userId      String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habitLogs   HabitLog[]
+
+  @@index([userId])
+}
+
+model HabitLog {
+  id          String    @id @default(uuid())
+  habitId     String
+  completedAt DateTime  @default(now())
+  notes       String?
+  dailyLogId  String?
+  dailyLog    DailyLog? @relation(fields: [dailyLogId], references: [id])
+  habit       Habit     @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@index([habitId])
+  @@index([dailyLogId])
+}
+
+model DailyLog {
+  id          String       @id @default(uuid())
+  userId      String
+  date        DateTime     @db.Date
+  mood        Mood?
+  notes       String?
+  waterIntake Int          @default(0)
+  sleepHours  Float?
+  score       Float?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habitLogs   HabitLog[]
+  taskLogs    TaskLog[]
+  workoutLogs WorkoutLog[]
+
+  @@unique([userId, date])
+  @@index([userId])
+  @@index([date])
+}
+
+model Exercise {
+  id           String        @id @default(uuid())
+  name         String
+  description  String?
+  difficulty   Difficulty
+  muscleGroups MuscleGroup[]
+  duration     Int?
+  calories     Int?
+  createdBy    String?
+  isTemplate   Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  creator      User?         @relation("CreatedExercises", fields: [createdBy], references: [id])
+  workoutLogs  WorkoutLog[]
+
+  @@index([difficulty])
+  @@index([muscleGroups])
+}
+
+model WorkoutLog {
+  id          String    @id @default(uuid())
+  exerciseId  String
+  sets        Int?
+  reps        Int?
+  duration    Int?
+  weight      Float?
+  calories    Int?
+  completedAt DateTime  @default(now())
+  notes       String?
+  dailyLogId  String?
+  dailyLog    DailyLog? @relation(fields: [dailyLogId], references: [id])
+  exercise    Exercise  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@index([exerciseId])
+  @@index([dailyLogId])
+}
+
+enum Mood {
+  VERY_UNHAPPY
+  UNHAPPY
+  NEUTRAL
+  HAPPY
+  VERY_HAPPY
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum MuscleGroup {
+  CHEST
+  BACK
+  SHOULDERS
+  BICEPS
+  TRICEPS
+  FOREARMS
+  CORE
+  QUADS
+  HAMSTRINGS
+  GLUTES
+  CALVES
+  CARDIO
+  FULL_BODY
+}
